@@ -5,6 +5,51 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.11] - 2026-05-04
+
+A patch release: long-session compaction backs off by default, two
+small UX defaults flip the right way, the API-key onboarding path
+gains defense-in-depth, and the sub-agent black-screen symptom now
+emits a tight `RUST_LOG` trail for repro capture. No breaking changes.
+
+### Changed
+- **Compaction is now off by default and the unknown-model floor is
+  80%** (#664, #665) — long sessions ride the full model context
+  window instead of auto-compacting at the previous default threshold.
+  For models without a known token budget, compaction holds off until
+  80% before kicking in. Users who relied on the prior auto-compaction
+  can re-enable it explicitly via `[compaction] enabled = true` in
+  `~/.deepseek/config.toml`.
+- **Windows Auto notification fallback now defaults to Off rather than
+  BEL** (#583, #591) — the bell character was producing audible beeps
+  on terminals that don't render Windows toast notifications.
+
+### Fixed
+- **TUI onboarding now writes the API key to both the OS keyring and
+  `~/.deepseek/config.toml`** (#593, #594) — defense-in-depth so a
+  stale keyring entry from a prior install can't silently shadow the
+  fresh key the user just typed. `deepseek doctor` now flags
+  keyring/config-file mismatches with copy-paste remediation.
+- **Reasoning + reply mirror the user's language** (#588, #590) — the
+  prompt's language-mirroring carve-out is widened so the model
+  doesn't default to English when the user writes in Chinese,
+  Japanese, or another non-English language. The thinking-mode
+  `reasoning_content` anchor is also pinned so subsequent requests
+  don't drop the trace.
+
+### Added
+- **Compaction telemetry** (#584, #592) — `tracing::debug!` on every
+  summary call captures the framing fork chosen and the cache-hit
+  denominator, so cache-aware vs cold-summary behavior is now
+  verifiable from logs (`RUST_LOG=deepseek_tui::compaction=debug`).
+- **`view_stack` diagnostic tracing** (#670) — `tracing::debug!` on
+  every push / pop carries the modal kind and post-action depth. Set
+  `RUST_LOG=deepseek_tui::view_stack=debug` to capture which view
+  stayed pushed when the rare sub-agent black-screen symptom recurs.
+- **Chinese / IME regression tests for the composer** (#599) —
+  internal contract pins so future composer refactors can't silently
+  regress single-char IME input or bracketed-paste CJK text.
+
 ## [0.8.10] - 2026-05-04
 
 A patch release: hotfixes, small UX polish, and four whalescale-unblocking
